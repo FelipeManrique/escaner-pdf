@@ -1,0 +1,14 @@
+{
+  "name": "Escáner PDF",
+  "short_name": "Escáner PDF",
+  "description": "Convierte fotos de hojas en PDF escaneado, con OCR opcional.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f2f7",
+  "theme_color": "#007aff",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
