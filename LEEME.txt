@@ -1,0 +1,19 @@
+ESCÁNER PDF
+===========
+Convierte fotos de hojas (impresas o escritas a mano) en un PDF con aspecto de escaneo,
+con OCR opcional (texto seleccionable y buscable). Todo se procesa en tu equipo: nada se sube a internet.
+
+USO
+  1. Doble clic en "Abrir Escaner PDF.command" (abre el navegador en http://localhost:8790).
+     Si macOS lo bloquea: clic derecho > Abrir. Requiere python3 (ya viene en el Mac).
+  2. Arrastrá las fotos (o "Elegir fotos" / "Sacar foto").
+  3. Elegí estilo (B/N, color, grises), ajustá, activá OCR si querés y tocá "Crear PDF".
+
+DESDE EL CELULAR (misma wifi): abrí http://IP-DE-TU-MAC:8790 ; la cámara sirve para sacar la foto directo.
+  (para eso, iniciá con:  python3 servidor.py  y cambiá 127.0.0.1 por 0.0.0.0 en servidor.py)
+
+NOTAS
+  - El OCR reconoce muy bien texto impreso. La letra manuscrita se reconoce solo parcialmente
+    (limitación de Tesseract); el PDF igual queda perfecto visualmente.
+  - Bordes mal detectados: botón "Bordes" en cada página para arrastrar las 4 esquinas.
+  - Los archivos de la carpeta vendor/ son las librerías (OpenCV.js, Tesseract.js, jsPDF) y los idiomas del OCR.

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escáner PDF</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23007aff'/%3E%3Cpath d='M30 22h28l14 14v42H30z' fill='%23fff'/%3E%3Cpath d='M22 50h56' stroke='%2334c759' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <div>
+      <h1>Escáner PDF</h1>
+      <p>Fotos → PDF como escaneado. Todo ocurre en tu equipo.</p>
+    </div>
+  </div>
+  <span id="engineStatus" class="pill">Cargando motor…</span>
+</header>
+
+<main>
+  <section id="drop" class="drop" tabindex="0" role="button" aria-label="Subir fotos">
+    <div class="drop-icon">＋</div>
+    <h2>Arrastrá tus fotos acá</h2>
+    <p>o tocá para elegirlas · JPG, PNG, WebP, HEIC (en Safari) · varias a la vez</p>
+    <div class="drop-btns">
+      <button class="btn primary" id="btnPick" type="button">Elegir fotos</button>
+      <button class="btn" id="btnCam" type="button">Sacar foto</button>
+    </div>
+    <input id="fileInput" type="file" accept="image/*" multiple hidden>
+    <input id="camInput" type="file" accept="image/*" capture="environment" hidden>
+  </section>
+
+  <section id="workspace" hidden>
+    <div class="panel">
+      <div class="row">
+        <label class="field">
+          <span>Estilo</span>
+          <select id="filter">
+            <option value="bw">Escáner B/N (texto nítido)</option>
+            <option value="color">Escáner color</option>
+            <option value="gray">Escala de grises</option>
+            <option value="original">Original (solo recorte)</option>
+          </select>
+        </label>
+        <label class="field grow">
+          <span>Ajuste <b id="adjVal">50</b></span>
+          <input id="adjust" type="range" min="0" max="100" value="50">
+        </label>
+        <label class="field">
+          <span>Tamaño de página</span>
+          <select id="pageSize">
+            <option value="auto">Según la hoja</option>
+            <option value="a4">A4</option>
+            <option value="letter">Carta</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Calidad</span>
+          <select id="quality">
+            <option value="2600">Alta (~300 dpi)</option>
+            <option value="1800" selected>Media</option>
+            <option value="1200">Baja (archivo liviano)</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <label class="switch">
+          <input id="ocr" type="checkbox">
+          <i></i>
+          <span><b>OCR</b> · texto seleccionable y buscable en el PDF</span>
+        </label>
+        <label class="field" id="langField" hidden>
+          <span>Idioma OCR</span>
+          <select id="lang">
+            <option value="spa+eng">Español + Inglés</option>
+            <option value="spa">Español</option>
+            <option value="eng">Inglés</option>
+          </select>
+        </label>
+        <label class="switch">
+          <input id="autoCrop" type="checkbox" checked>
+          <i></i>
+          <span>Detectar y enderezar la hoja</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="bar">
+      <h3><span id="count">0</span> páginas</h3>
+      <div class="bar-btns">
+        <button class="btn" id="btnAdd" type="button">Agregar más</button>
+        <button class="btn" id="btnClear" type="button">Vaciar</button>
+        <button class="btn primary" id="btnPdf" type="button">Crear PDF</button>
+      </div>
+    </div>
+    <div id="grid" class="grid"></div>
+
+    <div id="result" class="result" hidden>
+      <div>
+        <b id="resName">escaneo.pdf</b>
+        <span id="resInfo"></span>
+      </div>
+      <div class="bar-btns">
+        <a class="btn" id="resOpen" target="_blank" rel="noopener">Ver</a>
+        <a class="btn primary" id="resDl">Descargar PDF</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Progreso -->
+<div id="busy" class="modal" hidden>
+  <div class="sheet small">
+    <div class="spinner"></div>
+    <h3 id="busyTitle">Procesando…</h3>
+    <p id="busyMsg"></p>
+    <div class="progress"><i id="busyBar"></i></div>
+  </div>
+</div>
+
+<!-- Editor de esquinas -->
+<div id="crop" class="modal" hidden>
+  <div class="sheet">
+    <h3>Ajustar bordes de la hoja</h3>
+    <p class="hint">Arrastrá las 4 esquinas hasta los bordes del papel.</p>
+    <div class="crop-stage"><canvas id="cropCanvas"></canvas></div>
+    <div class="bar-btns end">
+      <button class="btn" id="cropAuto" type="button">Detectar</button>
+      <button class="btn" id="cropFull" type="button">Foto completa</button>
+      <button class="btn" id="cropCancel" type="button">Cancelar</button>
+      <button class="btn primary" id="cropOk" type="button">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vista grande -->
+<div id="view" class="modal" hidden>
+  <div class="sheet big"><img id="viewImg" alt="Vista previa de la página"></div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="vendor/opencv.js"></script>
+<script src="vendor/tesseract.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
