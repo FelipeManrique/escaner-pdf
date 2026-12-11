@@ -12,6 +12,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 
 socketserver.TCPServer.allow_reuse_address = True
+socketserver.TCPServer.request_queue_size = 64  # la página pide varios archivos a la vez
 with socketserver.ThreadingTCPServer(('127.0.0.1', PORT), H) as s:
     url = f'http://localhost:{PORT}/'
     print(f'Escáner PDF corriendo en {url}  (Ctrl+C para salir)')

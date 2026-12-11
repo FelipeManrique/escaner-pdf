@@ -1,7 +1,7 @@
 ESCÁNER PDF
 ===========
 Convierte fotos de hojas (impresas o escritas a mano) en un PDF con aspecto de escaneo,
-con OCR opcional (texto seleccionable y buscable). Todo se procesa en tu equipo: nada se sube a internet.
+con OCR opcional (texto seleccionable y buscable). Todo se procesa en tu equipo; solo se sube a internet si conectás Google Drive.
 
 USO
   1. Doble clic en "Abrir Escaner PDF.command" (abre el navegador en http://localhost:8790).
@@ -12,8 +12,14 @@ USO
 DESDE EL CELULAR (misma wifi): abrí http://IP-DE-TU-MAC:8790 ; la cámara sirve para sacar la foto directo.
   (para eso, iniciá con:  python3 servidor.py  y cambiá 127.0.0.1 por 0.0.0.0 en servidor.py)
 
+MIS DOCUMENTOS
+  - Cada PDF se guarda solo dentro de la app. Desde ahí: Compartir, Descargar, Renombrar o Borrar.
+  - "Conectar Google" (una sola vez) copia además cada PDF a la carpeta "Escáner PDF" de tu Drive.
+    La app solo ve los archivos que ella crea. La pantalla de Google usa el acceso de Mis Finanzas.
+  - En iPhone, agregala a la pantalla de inicio: Safari puede borrar los datos de sitios no instalados.
+
 NOTAS
   - El OCR reconoce muy bien texto impreso. La letra manuscrita se reconoce solo parcialmente
     (limitación de Tesseract); el PDF igual queda perfecto visualmente.
-  - Bordes mal detectados: botón "Bordes" en cada página para arrastrar las 4 esquinas.
+  - Bordes mal detectados: botón "Bordes" en cada página para arrastrar las puntas o los lados.
   - Los archivos de la carpeta vendor/ son las librerías (OpenCV.js, Tesseract.js, jsPDF) y los idiomas del OCR.

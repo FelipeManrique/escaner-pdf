@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Escáner PDF">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="top">
@@ -111,10 +111,18 @@
         <span id="resInfo"></span>
       </div>
       <div class="bar-btns">
-        <a class="btn" id="resOpen" target="_blank" rel="noopener">Ver</a>
-        <a class="btn primary" id="resDl">Descargar PDF</a>
+        <button class="btn primary" id="resShare" type="button">Compartir</button>
+        <button class="btn" id="resOpen" type="button">Ver</button>
+        <button class="btn" id="resDl" type="button">Descargar</button>
       </div>
     </div>
+  </section>
+
+  <section id="library">
+    <div class="bar"><h3>Mis documentos</h3></div>
+    <div id="drivebar" class="drivebar"></div>
+    <p id="docsEmpty" class="empty">Cada PDF que crees queda guardado acá.</p>
+    <ul id="docs" class="docs"></ul>
   </section>
 </main>
 
@@ -129,17 +137,16 @@
 </div>
 
 <!-- Editor de esquinas -->
-<div id="crop" class="modal" hidden>
-  <div class="sheet">
-    <h3>Ajustar bordes de la hoja</h3>
-    <p class="hint">Arrastrá las 4 esquinas hasta los bordes del papel.</p>
-    <div class="crop-stage"><canvas id="cropCanvas"></canvas></div>
-    <div class="bar-btns end">
-      <button class="btn" id="cropAuto" type="button">Detectar</button>
-      <button class="btn" id="cropFull" type="button">Foto completa</button>
-      <button class="btn" id="cropCancel" type="button">Cancelar</button>
-      <button class="btn primary" id="cropOk" type="button">Aplicar</button>
-    </div>
+<div id="crop" class="cropper" role="dialog" aria-modal="true" aria-label="Ajustar bordes" hidden>
+  <div class="crop-top">
+    <button class="btn" id="cropCancel" type="button">Cancelar</button>
+    <strong>Ajustar bordes</strong>
+    <button class="btn primary" id="cropOk" type="button">Listo</button>
+  </div>
+  <div class="crop-stage" id="cropStage"><canvas id="cropCanvas"></canvas></div>
+  <div class="crop-bottom">
+    <button class="btn" id="cropAuto" type="button">Detectar hoja</button>
+    <button class="btn" id="cropFull" type="button">Foto completa</button>
   </div>
 </div>
 
@@ -153,6 +160,9 @@
 <script src="vendor/opencv.js"></script>
 <script src="vendor/tesseract.min.js"></script>
 <script src="vendor/jspdf.umd.min.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
+<script src="crop.js?v=2"></script>
+<script src="library.js?v=2"></script>
+<script src="drive.js?v=2"></script>
 </body>
 </html>

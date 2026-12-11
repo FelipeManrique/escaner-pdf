@@ -8,8 +8,8 @@ const el = {
   ocr: $('ocr'), lang: $('lang'), langField: $('langField'), autoCrop: $('autoCrop'),
   grid: $('grid'), count: $('count'), engine: $('engineStatus'),
   busy: $('busy'), busyTitle: $('busyTitle'), busyMsg: $('busyMsg'), busyBar: $('busyBar'),
-  result: $('result'), resName: $('resName'), resInfo: $('resInfo'), resOpen: $('resOpen'), resDl: $('resDl'),
-  crop: $('crop'), cropCanvas: $('cropCanvas'), view: $('view'), viewImg: $('viewImg'), toast: $('toast'),
+  result: $('result'), resName: $('resName'), resInfo: $('resInfo'),
+  crop: $('crop'), view: $('view'), viewImg: $('viewImg'), toast: $('toast'),
 };
 
 const MAX_SRC = 3200;           // lado máximo de la foto original en memoria
@@ -53,10 +53,11 @@ function initCv() {
 const cvPromise = initCv().catch((e) => console.error(e));
 
 /* ------------------------------------------------ detección de la hoja (OpenCV) */
-function orderQuad(pts) {
-  const bySum = [...pts].sort((a, b) => (a.x + a.y) - (b.x + b.y));
-  const byDiff = [...pts].sort((a, b) => (a.y - a.x) - (b.y - b.x));
-  return [bySum[0], byDiff[0], bySum[3], byDiff[3]]; // TL, TR, BR, BL
+function orderQuad(pts) { // devuelve TL, TR, BR, BL
+  const cx = pts.reduce((a, p) => a + p.x, 0) / 4, cy = pts.reduce((a, p) => a + p.y, 0) / 4;
+  const r = [...pts].sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+  const k = r.reduce((m, p, i) => (p.x + p.y < r[m].x + r[m].y ? i : m), 0);
+  return r.slice(k).concat(r.slice(0, k));
 }
 function fullFrame(w, h) { return [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }]; }
 
@@ -347,48 +348,6 @@ el.ocr.addEventListener('change', () => { el.langField.hidden = !el.ocr.checked;
 function openView(p) { el.viewImg.src = p.out.toDataURL('image/jpeg', 0.9); el.view.hidden = false; }
 el.view.addEventListener('click', () => (el.view.hidden = true));
 
-/* ------------------------------------------------------------ editor de esquinas */
-const ed = { p: null, corners: null, s: 1, drag: -1 };
-function openCrop(p) {
-  ed.p = p; ed.corners = p.corners.map((c) => ({ ...c }));
-  el.crop.hidden = false; layoutCrop(); drawCrop();
-}
-function layoutCrop() {
-  const p = ed.p, maxW = Math.min(900, window.innerWidth - 64), maxH = Math.max(240, window.innerHeight * 0.62);
-  ed.s = Math.min(maxW / p.src.width, maxH / p.src.height, 1);
-  el.cropCanvas.width = Math.round(p.src.width * ed.s); el.cropCanvas.height = Math.round(p.src.height * ed.s);
-}
-function drawCrop() {
-  const c = el.cropCanvas, g = c.getContext('2d'), s = ed.s;
-  g.clearRect(0, 0, c.width, c.height); g.drawImage(ed.p.src, 0, 0, c.width, c.height);
-  g.beginPath(); ed.corners.forEach((q, i) => (i ? g.lineTo(q.x * s, q.y * s) : g.moveTo(q.x * s, q.y * s))); g.closePath();
-  g.fillStyle = 'rgba(0,122,255,.18)'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#0a84ff'; g.stroke();
-  ed.corners.forEach((q) => { g.beginPath(); g.arc(q.x * s, q.y * s, 13, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#0a84ff'; g.stroke(); });
-}
-function cropPos(e) {
-  const r = el.cropCanvas.getBoundingClientRect(), k = el.cropCanvas.width / r.width;
-  return { x: (e.clientX - r.left) * k / ed.s, y: (e.clientY - r.top) * k / ed.s, k };
-}
-el.cropCanvas.addEventListener('pointerdown', (e) => {
-  const m = cropPos(e); let best = -1, bd = 44 * m.k / ed.s;
-  ed.corners.forEach((q, i) => { const d = dist(q, m); if (d < bd) { bd = d; best = i; } });
-  ed.drag = best; if (best >= 0) { el.cropCanvas.setPointerCapture(e.pointerId); e.preventDefault(); }
-});
-el.cropCanvas.addEventListener('pointermove', (e) => {
-  if (ed.drag < 0) return; const m = cropPos(e);
-  ed.corners[ed.drag] = { x: Math.max(0, Math.min(ed.p.src.width, m.x)), y: Math.max(0, Math.min(ed.p.src.height, m.y)) }; drawCrop();
-});
-['pointerup', 'pointercancel'].forEach((t) => el.cropCanvas.addEventListener(t, () => (ed.drag = -1)));
-$('cropAuto').onclick = () => { ed.corners = detectCorners(ed.p.src).corners; drawCrop(); };
-$('cropFull').onclick = () => { ed.corners = fullFrame(ed.p.src.width, ed.p.src.height); drawCrop(); };
-$('cropCancel').onclick = () => (el.crop.hidden = true);
-$('cropOk').onclick = () => {
-  const q = orderQuad(ed.corners);
-  ed.p.corners = q; ed.p.needWarp = true; el.crop.hidden = true; updateCard(ed.p); pump();
-};
-window.addEventListener('resize', () => { if (!el.crop.hidden) { layoutCrop(); drawCrop(); } });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { el.view.hidden = true; el.crop.hidden = true; } });
-
 /* ------------------------------------------------------------------------- OCR */
 let ocrWorker = null, ocrLang = '', ocrPct = () => {};
 async function getWorker(lang) {
@@ -422,6 +381,17 @@ function pageBox(iw, ih) {
   const s = Math.min((pw - m * 2) / iw, (ph - m * 2) / ih), dw = iw * s, dh = ih * s;
   return { pw, ph, ox: (pw - dw) / 2, oy: (ph - dh) / 2, dw, dh };
 }
+
+let lastResult = null;
+function coverThumb(c) {
+  const k = 160 / Math.max(c.width, c.height);
+  const t = newCanvas(Math.max(1, Math.round(c.width * k)), Math.max(1, Math.round(c.height * k)));
+  t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+  return t.toDataURL('image/jpeg', 0.75);
+}
+$('resShare').onclick = () => sharePdf(lastResult.blob, lastResult.name);
+$('resOpen').onclick = () => openPdf(lastResult.blob);
+$('resDl').onclick = () => downloadPdf(lastResult.blob, lastResult.name);
 
 async function buildPdf() {
   if (!pages.length) return;
@@ -465,11 +435,14 @@ async function buildPdf() {
     const blob = doc.output('blob');
     const d = new Date(), z = (n) => String(n).padStart(2, '0');
     const name = `escaneo-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.pdf`;
-    if (el.resDl.href.startsWith('blob:')) URL.revokeObjectURL(el.resDl.href);
-    const url = URL.createObjectURL(blob);
-    el.resDl.href = url; el.resDl.download = name; el.resOpen.href = url; el.resName.textContent = name;
-    el.resInfo.textContent = `${pages.length} pág. · ${(blob.size / 1048576).toFixed(2)} MB` + (useOcr ? ` · OCR: ${totalWords} palabras` : '');
-    el.result.hidden = false; el.result.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    setBusy('Guardando en Mis documentos…', 99);
+    let saved = null;
+    try { saved = await Library.add({ blob, name, pages: pages.length, thumb: coverThumb(pages[0].thumb) }); }
+    catch (e) { console.error(e); toast('No pude guardarlo en la app (¿sin espacio?). Compartilo o descargalo ahora.', 8000); }
+    lastResult = { blob, name: saved ? saved.name : name };
+    el.resName.textContent = lastResult.name;
+    el.resInfo.textContent = (saved ? 'Guardado en Mis documentos · ' : 'Sin guardar · ') + `${pages.length} pág. · ${(blob.size / 1048576).toFixed(2)} MB` + (useOcr ? ` · OCR: ${totalWords} palabras` : '');
+    el.result.hidden = false; el.result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     window.__lastPdf = { blob, words: totalWords };
   } catch (e) {
     console.error(e); toast('No se pudo crear el PDF: ' + (e.message || e), 6000);
