@@ -36,9 +36,10 @@
       <button class="btn primary" id="btnPick" type="button">Elegir fotos</button>
       <button class="btn" id="btnCam" type="button">Sacar foto</button>
     </div>
-    <input id="fileInput" type="file" accept="image/*" multiple hidden>
-    <input id="camInput" type="file" accept="image/*" capture="environment" hidden>
   </section>
+  <!-- Fuera del recuadro: si van adentro, su click le llega al recuadro y se abre el selector encima de la cámara. -->
+  <input id="fileInput" type="file" accept="image/*" multiple hidden>
+  <input id="camInput" type="file" accept="image/*" capture="environment" hidden>
 
   <section id="workspace" hidden>
     <div class="panel">
